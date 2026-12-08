@@ -36,10 +36,20 @@ Sur une machine **Debian 13** (ou une autre distribution avec mkosi ≥ 25) :
 ```sh
 sudo apt install mkosi dpkg-dev librsvg2-bin python3 git
 make test          # vérifications statiques, construit les .deb
-make image         # construit build/image/bastix_0.1.0.raw (~13 Go, sparse)
+make image         # construit build/image/bastix_X.raw (~13 Go, sparse)
 make qemu          # démarre l'image dans une VM UEFI (qemu + ovmf)
 sudo make usb DEV=/dev/sdX   # copie l'image sur une clé USB de 16 Go ou plus
 ```
+
+Pour une **ISO** (CD virtuel ou clé USB), après `make image` :
+
+```sh
+sudo apt install squashfs-tools xorriso dosfstools mtools
+make iso           # build/image/bastix_X.iso, ~3 Go
+```
+
+Tutoriel complet, avec les réglages VirtualBox, Hyper-V et VMware :
+[`docs/iso.md`](docs/iso.md).
 
 `make image` télécharge les paquets Debian et un arbre d'outils de
 construction (`ToolsTree=default`) : prévoyez une connexion Internet et

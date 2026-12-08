@@ -99,8 +99,26 @@ ask_secret() { # ask_secret <libellé> <longueur mini> -> SECRET
 }
 
 # Disque de la session live : jamais proposé comme cible.
-live_disk=$(lsblk -no PKNAME "$(findmnt -no SOURCE /)" 2>/dev/null | head -n1)
-[[ -n $live_disk ]] || die "impossible d'identifier le disque de la clé live : installation refusée par précaution."
+#  - image disque (make image) : la racine est une partition de la clé ;
+#  - ISO (make iso) : la racine est en mémoire, le support est monté par
+#    dracut sur /run/initramfs/live (clé USB, ou lecteur CD déjà exclu).
+live_media_disk() {
+    local src med
+    src=$(findmnt -no SOURCE / 2>/dev/null || true)
+    if [[ $src == /dev/* && $(lsblk -dno TYPE "$src" 2>/dev/null) == part ]]; then
+        lsblk -no PKNAME "$src" | head -n1
+        return
+    fi
+    med=$(findmnt -no SOURCE /run/initramfs/live 2>/dev/null || true)
+    [[ $med == /dev/* ]] || return 0
+    case $(lsblk -dno TYPE "$med" 2>/dev/null) in
+        disk) basename "$med" ;;
+        part) lsblk -no PKNAME "$med" | head -n1 ;;
+        rom)  echo "(lecteur optique)" ;;
+    esac
+}
+live_disk=$(live_media_disk)
+[[ -n $live_disk ]] || die "impossible d'identifier le support de la session live : installation refusée par précaution."
 mapfile -t candidates < <(lsblk -dnpo NAME,TYPE | awk '$2 == "disk" { print $1 }' \
                           | grep -vE '^/dev/(zram|loop|sr)' | grep -vx "/dev/${live_disk:-none}" || true)
 (( ${#candidates[@]} > 0 )) || die "aucun disque cible trouvé (le disque de la clé live est exclu)."
@@ -224,7 +242,7 @@ rsync -aHAX --numeric-ids --info=progress2 \
     --exclude='/tmp/*' --exclude='/mnt/*' --exclude='/media/*' --exclude='/lost+found' \
     --exclude='/boot/efi/*' --exclude='/efi/*' --exclude='/var/tmp/*' \
     --exclude='/var/log/journal/*' --exclude='/var/cache/apt/archives/*.deb' \
-    --exclude='/home/live' --exclude='/swapfile' \
+    --exclude='/home/live' --exclude='/swapfile' --exclude='/usr/lib/bastix/live' \
     --exclude='/var/lib/systemd/random-seed' --exclude='/var/lib/systemd/credential.secret' \
     "$SRC/" "$TGT/"
 umount "$SRC"

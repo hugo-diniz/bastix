@@ -13,6 +13,22 @@ done
 
 chmod 0440 /etc/sudoers.d/90-bastix-live
 
+# Image noyau de l'ISO live (make iso) : initrd dracut avec dmsquash-live,
+# qui monte LiveOS/squashfs.img depuis le support étiqueté BASTIX.
+# L'installeur ne copie pas ce dossier sur le poste.
+kver=$(find /usr/lib/modules -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -V | tail -n1)
+live=/usr/lib/bastix/live
+install -d "$live"
+dracut --force --quiet --no-hostonly --add "dmsquash-live plymouth" \
+    --kver "$kver" "$live/initrd.img"
+ukify build \
+    --linux="/usr/lib/modules/$kver/vmlinuz" \
+    --initrd="$live/initrd.img" \
+    --os-release=@/usr/lib/os-release \
+    --cmdline="root=live:CDLABEL=BASTIX rd.live.image rd.live.overlay.overlayfs=1 rw quiet splash $(cat /usr/lib/bastix/cmdline-hardening)" \
+    --output="$live/bastix-live.efi"
+rm -f "$live/initrd.img"
+
 # Le compte « live » est créé au démarrage par bastix-live-setup.service.
 systemctl enable bastix-live-setup.service sddm.service NetworkManager.service systemd-timesyncd.service
 systemctl set-default graphical.target
