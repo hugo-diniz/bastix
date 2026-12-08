@@ -1,5 +1,6 @@
 #!/bin/bash
-# Exécuté dans l'image après l'installation des paquets.
+# Exécuté dans l'image après l'installation des paquets. mkosi peut tourner
+# sans root : ne rien attribuer ici à un autre compte que root.
 set -euo pipefail
 
 # Le noyau Debian est dans /boot ; l'installeur et kernel-install le
@@ -12,28 +13,6 @@ done
 
 chmod 0440 /etc/sudoers.d/90-bastix-live
 
-# Compte de la session live (retiré par l'installeur)
-if ! id live >/dev/null 2>&1; then
-    useradd --uid 1500 --create-home --shell /bin/bash --comment "Session live Bastix" live
-    passwd --delete live >/dev/null
-fi
-install -d -o live -g live /home/live/.config /home/live/Desktop
-cat >/home/live/.config/kscreenlockerrc <<'CONF'
-[Daemon]
-Autolock=false
-LockOnResume=false
-CONF
-cat >/home/live/Desktop/bastix-install.desktop <<'DESKTOP'
-[Desktop Entry]
-Type=Application
-Name=Installer Bastix
-Comment=Installer Bastix sur le disque de ce poste
-Icon=bastix-logo
-Exec=konsole --hold -e sudo /usr/sbin/bastix-install
-Terminal=false
-DESKTOP
-chmod 0755 /home/live/Desktop/bastix-install.desktop
-chown -R live:live /home/live
-
-systemctl enable sddm.service NetworkManager.service systemd-timesyncd.service
+# Le compte « live » est créé au démarrage par bastix-live-setup.service.
+systemctl enable bastix-live-setup.service sddm.service NetworkManager.service systemd-timesyncd.service
 systemctl set-default graphical.target

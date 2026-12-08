@@ -1,0 +1,28 @@
+#!/bin/bash
+# Crée le compte de la session live au démarrage (et non à la construction
+# de l'image : mkosi, sans root, ne peut pas attribuer de fichiers à l'uid 1500).
+set -euo pipefail
+[[ -e /etc/bastix/live ]] || exit 0
+
+if ! id live >/dev/null 2>&1; then
+    useradd --uid 1500 --create-home --shell /bin/bash --comment "Session live Bastix" live
+    passwd --delete live >/dev/null
+fi
+
+install -d -o live -g live /home/live/.config /home/live/Desktop
+cat >/home/live/.config/kscreenlockerrc <<'CONF'
+[Daemon]
+Autolock=false
+LockOnResume=false
+CONF
+cat >/home/live/Desktop/bastix-install.desktop <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Installer Bastix
+Comment=Installer Bastix sur le disque de ce poste
+Icon=bastix-logo
+Exec=konsole --hold -e sudo /usr/sbin/bastix-install
+Terminal=false
+DESKTOP
+chmod 0755 /home/live/Desktop/bastix-install.desktop
+chown -R live:live /home/live

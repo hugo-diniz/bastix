@@ -1,0 +1,15 @@
+# Session live uniquement : crée le compte « live » au démarrage de la clé.
+# Retiré par l'installeur ; sans /etc/bastix/live il ne fait rien.
+[Unit]
+Description=Bastix : compte de la session live
+ConditionPathExists=/etc/bastix/live
+After=local-fs.target systemd-sysusers.service
+Before=display-manager.service systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/bastix/live-setup
+
+[Install]
+WantedBy=multi-user.target

@@ -240,7 +240,10 @@ info "Configuration du poste"
 # mot de passe) est retiré avant de monter /proc : sinon userdel voit les
 # processus de la session en cours et refuse.
 rm -f "$TGT/etc/bastix/live" "$TGT/etc/sddm.conf.d/90-bastix-live.conf" \
-      "$TGT/etc/sudoers.d/90-bastix-live"
+      "$TGT/etc/sudoers.d/90-bastix-live" \
+      "$TGT/etc/systemd/system/multi-user.target.wants/bastix-live-setup.service" \
+      "$TGT/usr/lib/systemd/system/bastix-live-setup.service" \
+      "$TGT/usr/lib/bastix/live-setup"
 if grep -q '^live:' "$TGT/etc/passwd"; then
     chroot "$TGT" userdel --force live
 fi
