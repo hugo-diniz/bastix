@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bastix — distribution Debian durcie : choix et charte graphique</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@300..700&family=Roboto:wght@400;500;700&family=Source+Code+Pro:wght@400;600&display=swap">
+<style>
+:root {
+  --ink: #1E2128;
+  --ink-2: #282C35;
+  --ink-3: #32363F;
+  --line-d: #4A5060;
+  --paper: #F3F5F8;
+  --paper-2: #E4E9F0;
+  --line-l: #C9D1DC;
+  --head-d: #F3F5F8;
+  --body-d: #B8C0CE;
+  --head-l: #1E2128;
+  --body-l: #3A4150;
+  --blue: #0088CC;
+  --blue-d: #006B9F;
+  --blue-l: #60AAFF;
+  --green: #3DD68C;
+  --red: #900000;
+  --red-l: #FF6B6B;
+}
+
+body { font-family: 'Roboto', Arial, sans-serif; }
+
+section {
+  padding: 128px 128px 160px;
+  background: var(--ink);
+  color: var(--body-d);
+  counter-increment: page;
+  display: flex;
+  flex-direction: column;
+}
+section.light { background: var(--paper); color: var(--body-l); }
+
+h1 { font-family: 'Roboto Slab', Georgia, serif; font-size: 120px; font-weight: 600; line-height: 1.05; color: var(--head-d); letter-spacing: -2px; }
+h2 { font-family: 'Roboto Slab', Georgia, serif; font-size: 64px; font-weight: 600; line-height: 1.1; color: var(--head-d); }
+h3 { font-family: 'Roboto Slab', Georgia, serif; font-size: 40px; font-weight: 600; line-height: 1.15; color: var(--head-d); }
+p { font-size: 28px; line-height: 1.45; }
+li { font-size: 28px; line-height: 1.45; }
+.light h1, .light h2, .light h3 { color: var(--head-l); }
+
+.eyebrow { font-family: 'Source Code Pro', 'Courier New', monospace; font-size: 24px; font-weight: 600; letter-spacing: 4px; text-transform: uppercase; color: var(--blue-l); margin-bottom: 24px; }
+.light .eyebrow { color: var(--blue-d); }
+.lead { font-size: 40px; line-height: 1.35; color: var(--body-d); }
+.light .lead { color: var(--body-l); }
+.small { font-size: 24px; line-height: 1.4; }
+.mono { font-family: 'Source Code Pro', 'Courier New', monospace; }
+
+.foot { position: absolute; left: 128px; bottom: 64px; width: 1664px; display: flex; justify-content: space-between; }
+.foot p { font-family: 'Source Code Pro', 'Courier New', monospace; font-size: 24px; color: #8A93A3; }
+.light .foot p { color: #5E6778; }
+.pg::after { content: counter(page); }
+
+/* Cards */
+.row { display: flex; gap: 32px; }
+.col { display: flex; flex-direction: column; }
+.card { flex: 1; background: var(--ink-2); border: 2px solid var(--line-d); border-radius: 16px; padding: 40px; display: flex; flex-direction: column; gap: 16px; }
+.light .card { background: #FBFCFD; border-color: var(--line-l); }
+.card p { font-size: 26px; }
+.card .tag { font-family: 'Source Code Pro', 'Courier New', monospace; font-size: 24px; font-weight: 600; color: var(--blue-l); }
+.light .card .tag { color: var(--blue-d); }
+.card.pick { border-color: var(--blue); border-width: 3px; }
+
+/* Tables */
+table { font-size: 26px; color: var(--body-d); width: 100%; }
+.light table { color: var(--body-l); }
+thead, tr.hd { background: var(--ink-3); }
+.light tr.hd { background: var(--paper-2); }
+th { font-weight: 700; color: var(--head-d); }
+.light th { color: var(--head-l); }
+
+/* Pills */
+.pill { display: inline-block; font-family: 'Source Code Pro', 'Courier New', monospace; font-size: 24px; font-weight: 600; padding: 6px 18px; border-radius: 999px; background: var(--ink-3); color: var(--blue-l); }
+.pill.ok { background: #1F3A2E; color: var(--green); }
+.pill.no { background: #3A1E22; color: var(--red-l); }
+.light .pill { background: #DCEBF5; color: var(--blue-d); }
+
+/* Arrival */
+.rise { animation: rise 600ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 110ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Swatches */
+.sw { flex: 1; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; border: 2px solid var(--line-l); background: #FBFCFD; }
+.sw .chip { height: 220px; }
+.sw .meta { padding: 24px 28px; display: flex; flex-direction: column; gap: 6px; }
+.sw .meta h3 { font-size: 32px; }
+.sw .meta p { font-size: 24px; line-height: 1.35; }
+.sw .meta .hex { font-family: 'Source Code Pro', 'Courier New', monospace; font-weight: 600; color: var(--head-l); }
+
+/* Screens */
+.screen { border-radius: 20px; overflow: hidden; border: 2px solid var(--line-d); background: #14171D; position: relative; }
+.term p { font-family: 'Source Code Pro', 'Courier New', monospace; font-size: 24px; line-height: 1.5; color: #DDDDDD; white-space: nowrap; }
+.term .k { color: var(--blue-l); }
+.term .g { color: var(--green); }
+
+.flow .card { padding: 28px; }
+
+
+@page { size: 1920px 1080px; margin: 0; }
+html, body { margin: 0; padding: 0; background: #14171D; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+section { width: 1920px; height: 1080px; box-sizing: border-box; position: relative;
+          overflow: hidden; break-after: page; margin: 0 auto; }
+.rise { animation: none !important; }
+.flow .xc { align-self: center; flex: none; }
+@media screen { body { padding: 24px 0; } section { margin-bottom: 24px; } }
+
+</style>
+<script>
+  // À l'écran, chaque diapositive (1920 × 1080) est réduite à la largeur de la fenêtre.
+  function fit() {
+    var z = Math.min(1, (window.innerWidth - 32) / 1920);
+    document.body.style.zoom = z;
+  }
+  window.addEventListener("resize", fit);
+  window.addEventListener("DOMContentLoaded", fit);
+  window.addEventListener("beforeprint", function () { document.body.style.zoom = 1; });
+</script>
+</head>
+<body>
+<section id="cover" data-transition="fade" style="justify-content:center">
+<svg style="position:absolute;left:0;top:0;width:1920px;height:1080px" width="1920" height="1080" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg" aria-label="Fond d’écran Bastix : bastions concentriques bleus sur ardoise"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#232733"/><stop offset="1" stop-color="#14171D"/></linearGradient><radialGradient id="r" cx="0.76" cy="0.48" r="0.5"><stop offset="0" stop-color="#0088CC" stop-opacity="0.22"/><stop offset="1" stop-color="#0088CC" stop-opacity="0"/></radialGradient></defs><rect width="1920" height="1080" fill="url(#g)"/><rect width="1920" height="1080" fill="url(#r)"/><path d="M1334 383 L1586 383 L1586 542 L1460 671 L1334 542 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.45" stroke-width="2"/><path d="M1285 330 L1635 330 L1635 550 L1460 730 L1285 550 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.42" stroke-width="2"/><path d="M1236 277 L1684 277 L1684 558 L1460 789 L1236 558 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.38" stroke-width="2"/><path d="M1187 224 L1733 224 L1733 567 L1460 848 L1187 567 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.34" stroke-width="2"/><path d="M1138 170 L1782 170 L1782 575 L1460 906 L1138 575 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.31" stroke-width="2"/><path d="M1089 117 L1831 117 L1831 584 L1460 965 L1089 584 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.28" stroke-width="2"/><path d="M1040 64 L1880 64 L1880 592 L1460 1024 L1040 592 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.24" stroke-width="2"/><path d="M991 11 L1929 11 L1929 600 L1460 1083 L991 600 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.20" stroke-width="2"/><path d="M942 -42 L1978 -42 L1978 609 L1460 1142 L942 609 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.17" stroke-width="2"/><path d="M893 -96 L2027 -96 L2027 617 L1460 1200 L893 617 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.13" stroke-width="2"/><path d="M844 -149 L2076 -149 L2076 626 L1460 1259 L844 626 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.10" stroke-width="2"/><path d="M795 -202 L2125 -202 L2125 634 L1460 1318 L795 634 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.07" stroke-width="2"/><path d="M1391 445 L1529 445 L1529 532 L1460 603 L1391 532 Z" fill="#0088CC"/><path d="M1422 490 L1452 518 L1422 546 M1464 546 L1500 546" fill="none" stroke="#F3F5F8" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div class="col" style="width:1000px;gap:0">
+<p class="eyebrow rise" style="--i:0">Dossier de cadrage · décembre 2026</p>
+<h1 class="rise" style="--i:1">bastix</h1>
+<p class="lead rise" style="--i:2;margin-top:32px;width:960px">Une distribution basée sur Debian, durcie selon l’ANSSI, avec l’apparence de SécurixOS.</p>
+<div class="row rise" style="--i:3;margin-top:48px;gap:16px"><p class="pill">Debian 13 « trixie »</p><p class="pill">KDE Plasma 6</p><p class="pill">FIDO2 · TPM2 · Secure Boot</p></div>
+</div>
+<div class="foot"><p>Nom de travail, modifiable</p><p class="pg"></p></div>
+
+</section>
+<section id="constat" class="light" data-transition="fade">
+<p class="eyebrow">Point de départ</p>
+<h2>Ce que Sécurix impose vraiment à l’écran</h2>
+<p class="lead" style="margin-top:24px;width:1500px">Le dépôt public n’a ni logo ni fond d’écran : le « visuel Sécurix » est défini par ses modules de configuration. On le formalise ici.</p>
+<div class="row" style="margin-top:56px;flex:1">
+<div class="card rise" style="--i:0"><p class="tag">graphical-interface/plasma.nix</p><h3>Bureau</h3><p>KDE Plasma 6 et SDDM. Thème Breeze par défaut, prévu pour un paquet « Look and Feel » maison (logo du lanceur, fonds, écran d’accueil).</p></div>
+<div class="card rise" style="--i:1"><p class="tag">sway/sway-config.nix</p><h3>Variante tuiles</h3><p>Barre ardoise #222222, espace actif en bleu #0088CC, alerte en rouge sombre #900000, texte #DDDDDD.</p></div>
+<div class="card rise" style="--i:2"><p class="tag">fonts.nix · plymouth.nix</p><h3>Typographie</h3><p>Roboto pour le texte, Roboto Slab pour les titres, Source Code Pro en chasse fixe. Hack sur l’écran de démarrage.</p></div>
+</div>
+<div class="foot"><p>Source : github.com/cloud-gouv/securix (licence MIT)</p><p class="pg"></p></div>
+
+</section>
+<section id="principe" data-transition="fade" style="background:#006B9F;justify-content:center">
+<p class="eyebrow" style="color:#F3F5F8">Le principe</p>
+<h1 style="color:#F3F5F8;width:1500px">Même promesse que Sécurix, socle Debian.</h1>
+<div class="row" style="margin-top:72px;gap:48px">
+<div class="col rise" style="--i:0;flex:1;gap:8px"><p class="mono" style="font-size:40px;font-weight:600;color:#F3F5F8">01</p><p style="color:#F3F5F8"><b>Tout en code.</b> Chaque poste se reconstruit depuis un dépôt Git, comme avec les modules Nix.</p></div>
+<div class="col rise" style="--i:1;flex:1;gap:8px"><p class="mono" style="font-size:40px;font-weight:600;color:#F3F5F8">02</p><p style="color:#F3F5F8"><b>Rien sans clé matérielle.</b> FIDO2 pour la session et le disque, TPM2 pour les secrets, Secure Boot avec nos clés.</p></div>
+<div class="col rise" style="--i:2;flex:1;gap:8px"><p class="mono" style="font-size:40px;font-weight:600;color:#F3F5F8">03</p><p style="color:#F3F5F8"><b>Sobre et lisible.</b> Ardoise, un seul bleu, des polices libres : le visuel Sécurix, sans les signes de l’État.</p></div>
+</div>
+<div class="foot"><p style="color:#E4F1FA">Bastix · dossier de cadrage</p><p class="pg" style="color:#E4F1FA"></p></div>
+</section>
+<section id="socle" data-transition="fade">
+<p class="eyebrow">Choix 1 · Le socle</p>
+<h2>Debian 13 « trixie » stable, rien d’autre</h2>
+<div class="row" style="margin-top:56px;flex:1">
+<div class="card pick rise" style="--i:0;flex:1.4"><p class="pill ok" style="align-self:flex-start">Recommandé</p><h3>Debian 13 stable + backports ciblés</h3><p>Plasma 6.3, noyau 6.12 LTS, environ 3 ans de suivi sécurité puis LTS. Les paquets restent ceux de Debian, signés par Debian ; on n’ajoute qu’un petit dépôt Bastix pour nos méta-paquets et le thème.</p><p class="small">Mise à niveau vers Debian 14 « forky » à sa sortie stable.</p></div>
+<div class="col" style="flex:1;gap:32px">
+<div class="card rise" style="--i:1"><p class="pill no" style="align-self:flex-start">Écarté</p><h3>Debian testing</h3><p>Plus récent, mais sans suivi sécurité dédié : contraire au but.</p></div>
+<div class="card rise" style="--i:2"><p class="pill no" style="align-self:flex-start">Écarté</p><h3>Ubuntu LTS</h3><p>Dérivé de Debian, mais Snap et choix d’un éditeur unique.</p></div>
+</div>
+</div>
+<div class="foot"><p>Source : notes de version Debian 13</p><p class="pg"></p></div>
+
+</section>
+<section id="correspondance" class="light" data-transition="fade">
+<p class="eyebrow">Choix 2 · Brique par brique</p>
+<h2>Chaque fonction de Sécurix a son équivalent Debian</h2>
+<table style="margin-top:48px;font-size:24px">
+<tr class="hd"><th style="width:22%">Fonction</th><th style="width:33%">Sécurix (NixOS)</th><th style="width:45%">Bastix (Debian)</th></tr>
+<tr><td>Configuration</td><td>Modules NixOS</td><td>Dépôt Git : Ansible + méta-paquets .deb</td></tr>
+<tr><td>Image, installation</td><td>nix-build, installeur Python</td><td>mkosi → image signée, installeur Bastix</td></tr>
+<tr><td>Secure Boot</td><td>lanzaboote, clés PK/KEK propres</td><td>systemd-boot + UKI signée (ukify, sbctl), clés propres</td></tr>
+<tr><td>Disque</td><td>LUKS2 déverrouillé en FIDO2</td><td>LUKS2 + systemd-cryptenroll FIDO2 ou TPM2, clé de secours</td></tr>
+<tr><td>Session</td><td>FIDO2, mot de passe en secours</td><td>pam_u2f (FIDO2), mot de passe en secours</td></tr>
+<tr><td>Secrets</td><td>age ou Vault</td><td>sops + age, ou Vault</td></tr>
+<tr><td>Noyau</td><td>Noyau durci selon l’ANSSI</td><td>Noyau Debian + paramètres ANSSI ; recompilé en option</td></tr>
+<tr><td>Tests</td><td>Tests en VM NixOS</td><td>VM mkosi + tests pytest-testinfra</td></tr>
+</table>
+<div class="foot"><p>Colonne Sécurix : README et modules du dépôt</p><p class="pg"></p></div>
+
+</section>
+<section id="chaine" data-transition="fade">
+<p class="eyebrow">Choix 3 · Construction et mises à jour</p>
+<h2>Du dépôt Git au poste, chaque étape est signée</h2>
+<div class="row flow" style="margin-top:96px;gap:0;align-items:stretch">
+<div class="card rise" style="--i:0"><p class="tag">1 · Git</p><h3>Dépôt</h3><p class="small">Configuration, inventaire des postes et des agents</p></div>
+<svg class="xc" width="56" height="24" viewBox="0 0 56 24" aria-hidden="true"><path d="M2 12 H46 M38 4 L48 12 L38 20" fill="none" stroke="#60AAFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div class="card rise" style="--i:1"><p class="tag">2 · CI</p><h3>Build</h3><p class="small">mkosi construit l’image, tests en VM</p></div>
+<svg class="xc" width="56" height="24" viewBox="0 0 56 24" aria-hidden="true"><path d="M2 12 H46 M38 4 L48 12 L38 20" fill="none" stroke="#60AAFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div class="card rise" style="--i:2"><p class="tag">3 · Clés</p><h3>Signature</h3><p class="small">UKI et paquets signés, clés hors ligne</p></div>
+<svg class="xc" width="56" height="24" viewBox="0 0 56 24" aria-hidden="true"><path d="M2 12 H46 M38 4 L48 12 L38 20" fill="none" stroke="#60AAFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div class="card rise" style="--i:3"><p class="tag">4 · APT</p><h3>Dépôt Bastix</h3><p class="small">aptly, miroir Debian + nos paquets</p></div>
+<svg class="xc" width="56" height="24" viewBox="0 0 56 24" aria-hidden="true"><path d="M2 12 H46 M38 4 L48 12 L38 20" fill="none" stroke="#60AAFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div class="card pick rise" style="--i:4"><p class="tag">5 · Postes</p><h3>Mise à jour</h3><p class="small">APT automatique, redémarrage planifié</p></div>
+</div>
+<p class="rise" style="--i:5;margin-top:64px;width:1400px">Enrôlement d’un poste neuf, comme dans la feuille de route Sécurix : un service « phone home » ajoute sa clé SSH TPM2 et son destinataire age au dépôt Git.</p>
+<div class="foot"><p>Bastix · dossier de cadrage</p><p class="pg"></p></div>
+</section>
+<section id="durcissement" data-transition="fade">
+<p class="eyebrow">Choix 4 · Durcissement</p>
+<h2>ANSSI BP-028 au niveau renforcé, vérifié à chaque build</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:32px;margin-top:56px">
+<div class="card rise" style="--i:0"><h3>Noyau</h3><p>lockdown, init_on_alloc, slab_nomerge, modules signés, sysctl ANSSI.</p></div>
+<div class="card rise" style="--i:1"><h3>AppArmor</h3><p>Profils en mode imposé pour le navigateur et les services exposés.</p></div>
+<div class="card rise" style="--i:2"><h3>Traces</h3><p>auditd et journald, envoi vers un puits de traces central.</p></div>
+<div class="card rise" style="--i:3"><h3>Réseau</h3><p>nftables fermé par défaut, VPN WireGuard ou IPsec obligatoire.</p></div>
+<div class="card rise" style="--i:4"><h3>Périphériques</h3><p>USBGuard : seules les clés et périphériques déclarés passent.</p></div>
+<div class="card rise" style="--i:5"><h3>Contrôle</h3><p>OpenSCAP en CI, plus nos propres tests pour combler les manques.</p></div>
+</div>
+<div class="foot"><p>Guide ANSSI-BP-028 v2.0 · contenu SCAP Debian 13 encore en brouillon</p><p class="pg"></p></div>
+
+</section>
+<section id="bureau" data-transition="fade">
+<p class="eyebrow">Choix 5 · Environnement de bureau</p>
+<h2>KDE Plasma 6 par défaut, Sway pour les admins</h2>
+<div class="row" style="margin-top:56px;flex:1">
+<div class="card pick rise" style="--i:0;flex:1.3"><p class="pill ok" style="align-self:flex-start">Par défaut</p><h3>KDE Plasma 6 + SDDM, session Wayland</h3><p>Le choix de Sécurix. Thème Bastix livré en paquet « Look and Feel » : fond, couleurs, logo du lanceur, écran d’accueil. Comptes admin masqués à la connexion, KWallet désactivable.</p><p class="small">Applications : Firefox ESR et Chromium avec politiques imposées, LibreOffice, Konsole.</p></div>
+<div class="card rise" style="--i:1"><p class="pill" style="align-self:flex-start">Variante</p><h3>Sway</h3><p>Gestionnaire en tuiles, léger, tout au clavier. Barre et focus aux couleurs de la charte.</p></div>
+</div>
+<div class="foot"><p>Sécurix propose aussi Cinnamon : non retenu ici</p><p class="pg"></p></div>
+</section>
+<section id="decisions" class="light" data-transition="fade">
+<p class="eyebrow">À trancher avant de construire</p>
+<h2>Six décisions à valider</h2>
+<table style="margin-top:48px;font-size:24px">
+<tr class="hd"><th style="width:24%">Question</th><th style="width:38%">Proposition</th><th style="width:38%">Alternative</th></tr>
+<tr><td>Nom</td><td>Bastix (nom de travail)</td><td>Votre nom, même suffixe « -ix »</td></tr>
+<tr><td>Porteur</td><td>Projet hors État : charte libre de ce dossier</td><td>Service de l’État : Marianne et DSFR possibles</td></tr>
+<tr><td>Mode de mise à jour</td><td>Paquets APT + Ansible</td><td>Image A/B (systemd-sysupdate), plus proche de NixOS</td></tr>
+<tr><td>Installeur</td><td>Installeur Bastix minimal, comme Sécurix</td><td>Calamares aux couleurs Bastix</td></tr>
+<tr><td>Bureau</td><td>Plasma par défaut, Sway en option</td><td>Plasma seul, moins à maintenir</td></tr>
+<tr><td>Niveau visé</td><td>Non Protégé d’abord</td><td>Diffusion Restreinte : homologation à prévoir</td></tr>
+</table>
+<div class="foot"><p>Bastix · dossier de cadrage</p><p class="pg"></p></div>
+</section>
+<section id="logo" class="light" data-transition="fade">
+<p class="eyebrow">Charte · Le logo</p>
+<h2>Un bastion et une invite de commande</h2>
+<div class="row" style="margin-top:48px;gap:96px;align-items:center;flex:1">
+<div class="col rise" style="--i:0;align-items:center;gap:8px">
+<svg width="400" height="400" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Bastix : bastion bleu avec invite de commande"><path d="M30 24 L170 24 L170 112 L100 184 L30 112 Z" fill="#0088CC"/><path d="M62 70 L92 98 L62 126 M104 126 L140 126" fill="none" stroke="#F3F5F8" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<p style="font-family:'Roboto Slab',Georgia,serif;font-size:96px;font-weight:600;color:#1E2128;letter-spacing:-2px;line-height:1">bastix</p>
+</div>
+<div class="col" style="flex:1;gap:32px">
+<p class="rise" style="--i:1">Le bastion, vu du dessus, dit « poste protégé ». L’invite <span style="color:#006B9F"><b>&gt;_</b></span> rappelle l’usage premier : l’administration système. Mot-symbole en Roboto Slab, en minuscules, comme le « -ix » de Sécurix.</p>
+<div class="row rise" style="--i:2;gap:24px">
+<div class="col" style="flex:1;align-items:center;gap:12px;background:#FBFCFD;border:2px solid #C9D1DC;border-radius:16px;padding:28px"><svg width="140" height="140" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="Logo sur fond clair"><path d="M30 24 L170 24 L170 112 L100 184 L30 112 Z" fill="#0088CC"/><path d="M62 70 L92 98 L62 126 M104 126 L140 126" fill="none" stroke="#F3F5F8" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg><p class="small">Fond clair</p></div>
+<div class="col" style="flex:1;align-items:center;gap:12px;background:#1E2128;border-radius:16px;padding:28px"><svg width="140" height="140" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="Logo sur fond ardoise"><path d="M30 24 L170 24 L170 112 L100 184 L30 112 Z" fill="#0088CC"/><path d="M62 70 L92 98 L62 126 M104 126 L140 126" fill="none" stroke="#F3F5F8" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg><p class="small" style="color:#B8C0CE">Fond ardoise</p></div>
+<div class="col" style="flex:1;align-items:center;gap:12px;background:#FBFCFD;border:2px solid #C9D1DC;border-radius:16px;padding:28px"><svg width="140" height="140" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="Logo monochrome"><path d="M30 24 L170 24 L170 112 L100 184 L30 112 Z" fill="#1E2128"/><path d="M62 70 L92 98 L62 126 M104 126 L140 126" fill="none" stroke="#F3F5F8" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg><p class="small">Une couleur</p></div>
+</div>
+<p class="small rise" style="--i:3">Marge de protection : la hauteur du chevron tout autour. Taille minimale : 24 px à l’écran.</p>
+</div>
+</div>
+<div class="foot"><p>Création originale, libre de droits tiers</p><p class="pg"></p></div>
+</section>
+<section id="couleurs" class="light" data-transition="fade">
+<p class="eyebrow">Charte · Les couleurs</p>
+<h2>Ardoise, brume et le bleu de Sécurix</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:24px;margin-top:40px">
+<div class="sw rise" style="--i:0"><div class="chip" style="height:96px;background:#1E2128;"></div><div class="meta" style="padding:18px 24px"><h3 style="font-size:28px">Ardoise</h3><p class="hex">#1E2128</p><p>Fonds sombres, barres, écran de démarrage</p></div></div><div class="sw rise" style="--i:1"><div class="chip" style="height:96px;background:#282C35;"></div><div class="meta" style="padding:18px 24px"><h3 style="font-size:28px">Surface</h3><p class="hex">#282C35</p><p>Panneaux, fenêtres, cartes</p></div></div><div class="sw rise" style="--i:2"><div class="chip" style="height:96px;background:#F3F5F8;border:2px solid #C9D1DC;"></div><div class="meta" style="padding:18px 24px"><h3 style="font-size:28px">Brume</h3><p class="hex">#F3F5F8</p><p>Fonds clairs, texte sur ardoise</p></div></div><div class="sw rise" style="--i:3"><div class="chip" style="height:96px;background:#0088CC;"></div><div class="meta" style="padding:18px 24px"><h3 style="font-size:28px">Bleu Sécurix</h3><p class="hex">#0088CC</p><p>Logo, focus, sélection</p></div></div><div class="sw rise" style="--i:4"><div class="chip" style="height:96px;background:#60AAFF;"></div><div class="meta" style="padding:18px 24px"><h3 style="font-size:28px">Bleu clair</h3><p class="hex">#60AAFF</p><p>Liens et accents sur ardoise</p></div></div><div class="sw rise" style="--i:5"><div class="chip" style="height:96px;background:#3DD68C;"></div><div class="meta" style="padding:18px 24px"><h3 style="font-size:28px">Vert état</h3><p class="hex">#3DD68C</p><p>Contrôle réussi, clé reconnue</p></div></div><div class="sw rise" style="--i:6"><div class="chip" style="height:96px;background:#900000;"></div><div class="meta" style="padding:18px 24px"><h3 style="font-size:28px">Rouge alerte</h3><p class="hex">#900000</p><p>Urgence, échec, accès refusé</p></div></div><div class="sw rise" style="--i:7;background:#1E2128;border-color:#1E2128"><div class="meta" style="padding:24px;gap:12px"><h3 style="font-size:28px;color:#F3F5F8">Dosage</h3><p style="color:#B8C0CE">60 % ardoise, 30 % brume, 10 % bleu. Vert et rouge : états seulement, toujours avec un mot.</p></div></div>
+</div>
+<div class="foot"><p>Teintes reprises de sway-config.nix et de l’inventory-generator Sécurix</p><p class="pg"></p></div>
+
+</section>
+<section id="typo" data-transition="fade">
+<p class="eyebrow">Charte · La typographie</p>
+<h2>Les polices de Sécurix, toutes libres</h2>
+<div class="row" style="margin-top:48px;flex:1">
+<div class="card rise" style="--i:0"><p class="tag">Titres · Roboto Slab 600</p><p style="font-family:'Roboto Slab',Georgia,serif;font-size:64px;font-weight:600;color:#F3F5F8;line-height:1.1">Poste sécurisé</p><p class="small">Titres d’écran, mot-symbole, en-têtes de documents.</p></div>
+<div class="card rise" style="--i:1"><p class="tag">Texte · Roboto 400 / 500</p><p style="font-size:32px;color:#F3F5F8">Votre session se déverrouille avec votre clé de sécurité. Le mot de passe reste un secours.</p><p class="small">Interface, menus, notifications.</p></div>
+<div class="card rise" style="--i:2"><p class="tag">Code · Source Code Pro</p><p class="mono" style="font-size:30px;color:#F3F5F8">$ bastix-status<br><span style="color:#3DD68C">secure-boot  ok</span></p><p class="small">Terminal, journaux. Hack sur l’écran de démarrage.</p></div>
+</div>
+<p class="small rise" style="--i:3;margin-top:32px">Échelle : 120 · 64 · 40 · 28 · 24 px. Toutes sous licence Apache 2.0 ou SIL OFL : diffusion sans restriction.</p>
+<div class="foot"><p>Polices par défaut de modules/graphical-interface/fonts.nix</p><p class="pg"></p></div>
+</section>
+<section id="ecran-boot" data-transition="fade">
+<p class="eyebrow">Charte · Écrans 1/3</p>
+<h2>Démarrage : sobre, déverrouillé par clé</h2>
+<div class="row" style="margin-top:48px;gap:64px">
+<div class="col rise" style="--i:0;gap:16px">
+<div class="screen term" style="width:800px;height:450px;display:flex;flex-direction:column;justify-content:center;padding:48px 64px;gap:4px">
+<p style="color:#8A93A3">Choisissez un système</p>
+<p style="background:#0088CC;color:#F3F5F8;padding:4px 16px;margin-top:16px">Bastix 13 · noyau 6.12</p>
+<p style="padding:4px 16px">Bastix 13 · version précédente</p>
+<p style="padding:4px 16px">Réglages du micrologiciel</p>
+<p style="color:#3DD68C;margin-top:40px">Secure Boot actif · clés Bastix</p>
+</div>
+<p class="small">systemd-boot, image UKI signée. Police Hack.</p>
+</div>
+<div class="col rise" style="--i:1;gap:16px">
+<div class="screen" style="width:800px;height:450px;background:#1E2128;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px">
+<svg width="140" height="140" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Bastix"><path d="M30 24 L170 24 L170 112 L100 184 L30 112 Z" fill="#0088CC"/><path d="M62 70 L92 98 L62 126 M104 126 L140 126" fill="none" stroke="#F3F5F8" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<p style="font-size:26px;color:#F3F5F8;text-align:center;width:560px">Touchez votre clé de sécurité pour déverrouiller le disque</p>
+<p class="mono" style="font-size:24px;color:#60AAFF">● ● ○</p>
+</div>
+<p class="small">Plymouth : logo seul, message en clair, aucun texte défilant.</p>
+</div>
+</div>
+<div class="foot"><p>Maquettes · non contractuelles</p><p class="pg"></p></div>
+</section>
+<section id="ecran-login" data-transition="fade">
+<p class="eyebrow">Charte · Écrans 2/3</p>
+<h2>Connexion : la clé d’abord</h2>
+<div class="row" style="margin-top:40px;gap:64px">
+<div class="screen rise" style="--i:0;width:1100px;height:620px;flex:none">
+<svg style="position:absolute;left:0;top:0;width:1100px;height:620px" width="1100" height="620" viewBox="0 0 1100 620" xmlns="http://www.w3.org/2000/svg" aria-label="Fond de l’écran de connexion : bastions bleus concentriques sur ardoise"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#232733"/><stop offset="1" stop-color="#14171D"/></linearGradient><radialGradient id="r" cx="0.50" cy="0.48" r="0.5"><stop offset="0" stop-color="#0088CC" stop-opacity="0.22"/><stop offset="1" stop-color="#0088CC" stop-opacity="0"/></radialGradient></defs><rect width="1100" height="620" fill="url(#g)"/><rect width="1100" height="620" fill="url(#r)"/><path d="M459 201 L641 201 L641 316 L550 409 L459 316 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.40" stroke-width="2"/><path d="M417 156 L683 156 L683 323 L550 460 L417 323 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.36" stroke-width="2"/><path d="M375 110 L725 110 L725 330 L550 510 L375 330 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.33" stroke-width="2"/><path d="M333 64 L767 64 L767 337 L550 560 L333 337 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.30" stroke-width="2"/><path d="M291 19 L809 19 L809 344 L550 611 L291 344 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.26" stroke-width="2"/><path d="M249 -27 L851 -27 L851 352 L550 661 L249 352 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.23" stroke-width="2"/><path d="M207 -72 L893 -72 L893 359 L550 712 L207 359 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.19" stroke-width="2"/><path d="M165 -118 L935 -118 L935 366 L550 762 L165 366 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.15" stroke-width="2"/><path d="M123 -164 L977 -164 L977 373 L550 812 L123 373 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.12" stroke-width="2"/><path d="M81 -209 L1019 -209 L1019 380 L550 863 L81 380 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.08" stroke-width="2"/><path d="M500 246 L600 246 L600 309 L550 360 L500 309 Z" fill="#0088CC"/><path d="M523 279 L544 299 L523 319 M553 319 L579 319" fill="none" stroke="#F3F5F8" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div style="position:absolute;left:0;top:0;width:1100px;height:44px;background:#14171D;display:flex;align-items:center;justify-content:space-between;padding:0 24px;box-sizing:border-box"><p class="mono" style="font-size:24px;color:#B8C0CE">bastix · PC140V35</p><p class="mono" style="font-size:24px;color:#3DD68C">Non Protégé</p></div>
+<div style="position:absolute;left:350px;top:120px;width:400px;background:#282C35;border:2px solid #4A5060;border-radius:20px;padding:36px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:14px">
+<div style="width:96px;height:96px;border-radius:48px;background:#32363F;display:flex;align-items:center;justify-content:center"><p style="font-family:'Roboto Slab',Georgia,serif;font-size:40px;font-weight:600;color:#60AAFF">CD</p></div>
+<p style="font-size:30px;font-weight:500;color:#F3F5F8">[Prénom Nom]</p>
+<p style="font-size:24px;color:#B8C0CE;text-align:center">Insérez et touchez votre clé de sécurité</p>
+<p style="font-size:24px;color:#60AAFF"><u>Utiliser le mot de passe</u></p>
+</div>
+</div>
+<div class="col" style="flex:1;gap:36px;justify-content:center">
+<div class="col rise" style="--i:1;gap:4px"><h3 style="font-size:32px">SDDM habillé</h3><p class="small">Fond Bastix, carte Surface, coins arrondis 20 px.</p></div><div class="col rise" style="--i:2;gap:4px"><h3 style="font-size:32px">Bandeau d’état</h3><p class="small">Nom du poste et niveau de sensibilité, toujours en texte.</p></div><div class="col rise" style="--i:3;gap:4px"><h3 style="font-size:32px">Comptes admin</h3><p class="small">Masqués de la liste, comme dans Sécurix.</p></div>
+</div>
+</div>
+<div class="foot"><p>Maquette · nom d’utilisateur fictif</p><p class="pg"></p></div>
+</section>
+<section id="ecran-bureau" data-transition="fade">
+<p class="eyebrow">Charte · Écrans 3/3</p>
+<h2>Le bureau : Plasma 6 aux couleurs Bastix</h2>
+<div class="row" style="margin-top:40px;gap:64px">
+<div class="screen rise" style="--i:0;width:1100px;height:620px;flex:none">
+<svg style="position:absolute;left:0;top:0;width:1100px;height:620px" width="1100" height="620" viewBox="0 0 1100 620" xmlns="http://www.w3.org/2000/svg" aria-label="Fond d’écran du bureau Bastix : bastions bleus concentriques sur ardoise"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#232733"/><stop offset="1" stop-color="#14171D"/></linearGradient><radialGradient id="r" cx="0.75" cy="0.44" r="0.5"><stop offset="0" stop-color="#0088CC" stop-opacity="0.22"/><stop offset="1" stop-color="#0088CC" stop-opacity="0"/></radialGradient></defs><rect width="1100" height="620" fill="url(#g)"/><rect width="1100" height="620" fill="url(#r)"/><path d="M743 186 L897 186 L897 283 L820 362 L743 283 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.40" stroke-width="2"/><path d="M704 145 L936 145 L936 290 L820 409 L704 290 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.36" stroke-width="2"/><path d="M666 103 L974 103 L974 296 L820 455 L666 296 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.33" stroke-width="2"/><path d="M628 61 L1012 61 L1012 303 L820 501 L628 303 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.30" stroke-width="2"/><path d="M589 19 L1051 19 L1051 310 L820 547 L589 310 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.26" stroke-width="2"/><path d="M550 -23 L1090 -23 L1090 316 L820 593 L550 316 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.23" stroke-width="2"/><path d="M512 -64 L1128 -64 L1128 323 L820 640 L512 323 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.19" stroke-width="2"/><path d="M474 -106 L1166 -106 L1166 329 L820 686 L474 329 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.15" stroke-width="2"/><path d="M435 -148 L1205 -148 L1205 336 L820 732 L435 336 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.12" stroke-width="2"/><path d="M396 -190 L1244 -190 L1244 343 L820 778 L396 343 Z" fill="none" stroke="#60AAFF" stroke-opacity="0.08" stroke-width="2"/><path d="M778 224 L862 224 L862 277 L820 321 L778 277 Z" fill="#0088CC"/><path d="M797 252 L815 269 L797 286 M822 286 L844 286" fill="none" stroke="#F3F5F8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div style="position:absolute;left:56px;top:56px;width:600px;border-radius:12px;overflow:hidden;border:2px solid #4A5060;background:#1E2128">
+<div style="background:#32363F;padding:8px 20px"><p style="font-size:24px;color:#F3F5F8">Konsole · bastix-status</p></div>
+<div class="term" style="padding:20px 24px">
+<p><span class="k">$</span> bastix-status</p>
+<p>secure-boot   <span class="g">ok  clés Bastix</span></p>
+<p>disque        <span class="g">ok  LUKS2 + FIDO2</span></p>
+<p>anssi-bp028   <span class="g">ok  renforcé</span></p>
+<p>vpn           <span class="g">ok  wireguard</span></p>
+</div>
+</div>
+<div style="position:absolute;left:0;top:564px;width:1100px;height:56px;background:#282C35;display:flex;align-items:center;gap:20px;padding:0 20px;box-sizing:border-box">
+<svg width="36" height="36" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Bastix"><path d="M30 24 L170 24 L170 112 L100 184 L30 112 Z" fill="#0088CC"/><path d="M62 70 L92 98 L62 126 M104 126 L140 126" fill="none" stroke="#F3F5F8" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="4" y="4" width="22" height="22" rx="6" fill="none" stroke="#B8C0CE" stroke-width="3"/></svg>
+<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="4" y="4" width="22" height="22" rx="6" fill="none" stroke="#60AAFF" stroke-width="3"/></svg>
+<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="4" y="4" width="22" height="22" rx="6" fill="none" stroke="#B8C0CE" stroke-width="3"/></svg>
+<div style="flex:1"></div>
+<p class="mono" style="font-size:24px;color:#3DD68C">VPN</p>
+<p class="mono" style="font-size:24px;color:#F3F5F8">16:12</p>
+</div>
+</div>
+<div class="col" style="flex:1;gap:36px;justify-content:center">
+<div class="col rise" style="--i:1;gap:4px"><h3 style="font-size:32px">Panneau en bas</h3><p class="small">Ardoise Surface, logo Bastix en lanceur.</p></div><div class="col rise" style="--i:2;gap:4px"><h3 style="font-size:32px">Fenêtres</h3><p class="small">Barre de titre #32363F, focus bleu Sécurix.</p></div><div class="col rise" style="--i:3;gap:4px"><h3 style="font-size:32px">État visible</h3><p class="small">VPN et contrôles de sécurité lisibles d’un coup d’œil.</p></div>
+</div>
+</div>
+<div class="foot"><p>Maquette · non contractuelle</p><p class="pg"></p></div>
+</section>
+<section id="interdits" class="light" data-transition="fade">
+<p class="eyebrow">Ce qu’on ne reprend pas</p>
+<h2>Le visuel Sécurix, pas les signes de l’État</h2>
+<p class="lead" style="margin-top:24px;width:1500px">Sécurix est un projet de la DINUM. Certains de ses codes visuels implicites sont réservés aux services de l’État.</p>
+<div class="row" style="margin-top:48px;flex:1">
+<div class="card rise" style="--i:0"><p class="pill no" style="align-self:flex-start">Exclu</p><h3>Marianne et bloc-marque</h3><p>Logo, devise et mention « République française » : réservés à l’État.</p></div>
+<div class="card rise" style="--i:1"><p class="pill no" style="align-self:flex-start">Exclu</p><h3>Police Marianne et DSFR</h3><p>Usage exclusif des sites et services de l’État, même si le code du DSFR est sous MIT.</p></div>
+<div class="card rise" style="--i:2"><p class="pill ok" style="align-self:flex-start">Permis</p><h3>Nommer Debian et Sécurix</h3><p>« Basé sur Debian », « inspiré de Sécurix » : mentions factuelles, sans logo Debian.</p></div>
+</div>
+<div class="foot"><p>Sources : info.gouv.fr, charte de la marque de l’État</p><p class="pg"></p></div>
+
+</section>
+<section id="suite" data-transition="fade">
+<p class="eyebrow">La suite</p>
+<h2>Trois étapes après validation</h2>
+<div class="row" style="margin-top:64px;flex:1">
+<div class="card rise" style="--i:0"><p class="mono" style="font-size:40px;font-weight:600;color:#60AAFF">01</p><h3>Thème Bastix</h3><p>Paquets .deb : Look and Feel Plasma, SDDM, Plymouth, fonds d’écran, icône du lanceur.</p></div>
+<div class="card rise" style="--i:1"><p class="mono" style="font-size:40px;font-weight:600;color:#60AAFF">02</p><h3>Image de base</h3><p>Recette mkosi Debian 13, UKI signée, LUKS2 + FIDO2, profil ANSSI renforcé.</p></div>
+<div class="card rise" style="--i:2"><p class="mono" style="font-size:40px;font-weight:600;color:#60AAFF">03</p><h3>Premier poste</h3><p>Installation sur un portable de test, puis tests automatiques en VM dans la CI.</p></div>
+</div>
+<div class="foot"><p>Bastix · dossier de cadrage</p><p class="pg"></p></div>
+</section>
+
+</body>
+</html>

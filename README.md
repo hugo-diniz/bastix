@@ -13,6 +13,9 @@ TPM2 et un code PIN, ou avec une phrase de passe si le poste n'a pas de TPM2.
 Une clé de secours est toujours créée. Une clé FIDO2 peut être ajoutée plus
 tard, en option (`bastix-fido2-enroll`).
 
+La présentation des choix et de la charte graphique est dans
+[`docs/presentation/`](docs/presentation/).
+
 ## Ce que contient Bastix
 
 | Paquet | Rôle |
@@ -100,6 +103,7 @@ Règles de pare-feu locales : fichiers `*.nft` dans `/etc/bastix/nftables.d/`.
 packages/      sources des paquets .deb (DEBIAN/ + root/)
 mkosi/         configuration de l'image USB live / installation
 assets/        logo et fond d'écran (SVG)
+docs/          présentation (PDF et HTML)
 scripts/       construction des paquets, génération du fond, écriture USB
 tests/         tests statiques (make test)
 ```
