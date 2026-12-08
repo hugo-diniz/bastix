@@ -9,7 +9,9 @@ step() { printf '\n== %s\n' "$*"; }
 step "shellcheck"
 mapfile -t scripts < <(grep -rlE '^#!/bin/(ba)?sh' packages mkosi scripts tests | sort)
 scripts+=(packages/bastix-base/root/usr/lib/bastix/lib.sh)
-shellcheck -x -P packages/bastix-base/root "${scripts[@]}" && echo "OK (${#scripts[@]} scripts)" || fail=1
+if command -v shellcheck >/dev/null; then
+    shellcheck -x -P packages/bastix-base/root "${scripts[@]}" && echo "OK (${#scripts[@]} scripts)" || fail=1
+else echo "shellcheck absent : ignoré (sudo apt install shellcheck)"; fi
 
 step "fichiers"
 python3 tests/check_files.py || fail=1
