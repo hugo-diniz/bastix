@@ -103,7 +103,7 @@ Règles de pare-feu locales : fichiers `*.nft` dans `/etc/bastix/nftables.d/`.
 packages/      sources des paquets .deb (DEBIAN/ + root/)
 mkosi/         configuration de l'image USB live / installation
 assets/        logo et fond d'écran (SVG)
-docs/          présentation (PDF et HTML)
+docs/          page du projet (GitHub Pages) et présentation (PDF, HTML)
 scripts/       construction des paquets, génération du fond, écriture USB
 tests/         tests statiques (make test)
 ```
