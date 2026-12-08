@@ -1,0 +1,12 @@
+Package: bastix-theme
+Version: @VERSION@
+Section: x11
+Priority: optional
+Architecture: all
+Maintainer: Bastix <bastix@example.invalid>
+Depends: plymouth, plymouth-label, fonts-roboto, fonts-roboto-slab, fonts-hack, breeze, breeze-icon-theme, sddm-theme-breeze, fontconfig
+Description: Apparence du poste Bastix
+ Charte graphique Bastix pour KDE Plasma 6 : thème global (Look and Feel),
+ jeu de couleurs ardoise et bleu, fond d'écran, écran d'accueil, écran de
+ connexion SDDM, écran de démarrage Plymouth et polices par défaut
+ (Roboto, Roboto Slab, Hack).

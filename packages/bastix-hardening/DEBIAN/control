@@ -1,0 +1,11 @@
+Package: bastix-hardening
+Version: @VERSION@
+Section: admin
+Priority: optional
+Architecture: all
+Maintainer: Bastix <bastix@example.invalid>
+Depends: bastix-base (= @VERSION@), apparmor, apparmor-profiles, apparmor-utils, auditd, nftables, sudo
+Description: Durcissement Bastix selon le guide ANSSI-BP-028
+ Paramètres noyau (sysctl et ligne de commande), modules désactivés,
+ pare-feu nftables fermé en entrée, règles d'audit, désactivation des
+ vidages mémoire et réglages de sudo.

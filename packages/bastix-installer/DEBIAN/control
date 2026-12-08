@@ -1,0 +1,12 @@
+Package: bastix-installer
+Version: @VERSION@
+Section: admin
+Priority: optional
+Architecture: all
+Maintainer: Bastix <bastix@example.invalid>
+Depends: bastix-base (= @VERSION@), systemd-repart, cryptsetup, rsync, dosfstools, e2fsprogs, openssl, efitools, sbsigntool, passwd
+Description: Installeur Bastix
+ Installe Bastix depuis la clé USB live sur le disque du poste : disque
+ entièrement chiffré (LUKS2), déverrouillé par TPM2 et code PIN, ou par
+ phrase de passe, avec une clé de secours. Aucune clé de sécurité n'est
+ nécessaire. Secure Boot avec des clés propres au poste en option.

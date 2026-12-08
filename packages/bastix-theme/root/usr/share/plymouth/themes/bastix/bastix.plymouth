@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Bastix
+Description=Écran de démarrage Bastix : logo seul et messages en clair.
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/bastix
+ScriptFile=/usr/share/plymouth/themes/bastix/bastix.script

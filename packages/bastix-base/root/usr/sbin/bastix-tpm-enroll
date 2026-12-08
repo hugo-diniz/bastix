@@ -1,0 +1,55 @@
+#!/bin/bash
+# bastix-tpm-enroll : déverrouille le disque avec le TPM2 (et un code PIN),
+# sans clé de sécurité. La phrase de passe ou la clé de secours actuelle est
+# demandée une fois pour autoriser l'opération.
+set -euo pipefail
+# shellcheck source=/usr/lib/bastix/lib.sh
+. /usr/lib/bastix/lib.sh
+
+usage() {
+    cat <<'USAGE'
+Usage : bastix-tpm-enroll [--sans-pin] [--supprimer-phrase]
+
+  --sans-pin           déverrouillage TPM2 seul, sans code PIN (déconseillé :
+                       le disque s'ouvre dès que le poste démarre)
+  --supprimer-phrase   retire ensuite la phrase de passe ; il reste le TPM2
+                       et la clé de secours
+USAGE
+}
+
+pin=yes; wipe_password=no
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --sans-pin) pin=no ;;
+        --supprimer-phrase) wipe_password=yes ;;
+        -h|--help) usage; exit 0 ;;
+        *) usage >&2; exit 2 ;;
+    esac
+    shift
+done
+
+require_root
+has_tpm2 || die "aucun TPM2 utilisable sur ce poste."
+dev=$(root_luks_device)
+[[ -n $dev ]] || die "la racine n'est pas chiffrée avec LUKS."
+
+case $(secure_boot_state) in
+    actif) ;;
+    setup) die "Secure Boot est en mode installation : enrôlez d'abord les clés (menu de démarrage), puis relancez." ;;
+    *) warn "Secure Boot est inactif. Le TPM sera lié à cet état : si vous activez Secure Boot plus tard, relancez cette commande." ;;
+esac
+
+info "Enrôlement TPM2 (PCR 7) sur $dev"
+systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 \
+    --tpm2-with-pin="$pin" "$dev"
+
+if [[ $wipe_password == yes ]]; then
+    if cryptsetup luksDump "$dev" | grep -q 'systemd-recovery'; then
+        info "Suppression de la phrase de passe"
+        systemd-cryptenroll --wipe-slot=password "$dev"
+    else
+        warn "pas de clé de secours trouvée : la phrase de passe est conservée."
+    fi
+fi
+info "Terminé. État actuel :"
+systemd-cryptenroll "$dev"

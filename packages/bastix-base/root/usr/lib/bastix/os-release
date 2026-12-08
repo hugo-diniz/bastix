@@ -1,0 +1,11 @@
+PRETTY_NAME="Bastix @VERSION@ (basé sur Debian 13)"
+NAME="Bastix"
+VERSION_ID="@VERSION@"
+VERSION="@VERSION@ (trixie)"
+VERSION_CODENAME=trixie
+DEBIAN_VERSION_CODENAME=trixie
+ID=bastix
+ID_LIKE=debian
+IMAGE_ID=bastix
+LOGO=bastix-logo
+ANSI_COLOR="0;38;2;0;136;204"

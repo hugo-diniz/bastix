@@ -1,0 +1,4 @@
+/build/
+/mkosi/mkosi.cache/
+/mkosi/mkosi.tools/
+*.raw

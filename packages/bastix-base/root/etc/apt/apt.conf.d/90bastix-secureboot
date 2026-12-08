@@ -1,0 +1,3 @@
+// Re-signe le chargeur de démarrage après une mise à jour, si ce poste a ses
+// propres clés Secure Boot. Sans clés, le script ne fait rien.
+DPkg::Post-Invoke { "if [ -x /usr/sbin/bastix-sb-resign ]; then /usr/sbin/bastix-sb-resign --quiet || true; fi"; };

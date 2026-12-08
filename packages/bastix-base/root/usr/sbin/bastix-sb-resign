@@ -1,0 +1,24 @@
+#!/bin/bash
+# bastix-sb-resign : signe systemd-boot avec les clés Secure Boot du poste,
+# pour que « bootctl update » installe une version signée. Sans clés, ne fait
+# rien. Appelé automatiquement après chaque opération APT.
+set -euo pipefail
+# shellcheck source=/usr/lib/bastix/lib.sh
+. /usr/lib/bastix/lib.sh
+
+quiet=no
+[[ ${1:-} == --quiet ]] && quiet=yes
+key=$BASTIX_SB_DIR/db.key; crt=$BASTIX_SB_DIR/db.crt
+[[ -r $key && -r $crt ]] || exit 0
+
+shopt -s nullglob
+for efi in /usr/lib/systemd/boot/efi/systemd-boot*.efi; do
+    signed="$efi.signed"
+    if [[ ! -e $signed || $efi -nt $signed ]]; then
+        sbsign --key "$key" --cert "$crt" --output "$signed" "$efi" >/dev/null
+        [[ $quiet == yes ]] || info "signé : $signed"
+    fi
+done
+if bootctl is-installed --graceful >/dev/null 2>&1; then
+    bootctl update --graceful >/dev/null 2>&1 || true
+fi

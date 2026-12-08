@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+    ln -sf /usr/lib/bastix/os-release /usr/lib/os-release
+fi

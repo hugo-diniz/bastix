@@ -1,0 +1,11 @@
+// Bastix : mises à jour de sécurité et correctives de Debian, chaque jour.
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";
+Unattended-Upgrade::Origins-Pattern {
+        "origin=Debian,codename=${distro_codename},label=Debian";
+        "origin=Debian,codename=${distro_codename}-updates";
+        "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+        "origin=Bastix";
+};
+Unattended-Upgrade::Automatic-Reboot "false";

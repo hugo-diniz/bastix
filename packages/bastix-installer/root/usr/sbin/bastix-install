@@ -1,0 +1,374 @@
+#!/bin/bash
+# bastix-install : installe Bastix depuis la clé USB live sur le disque du
+# poste. Le disque choisi est entièrement effacé.
+#
+# Déverrouillage du disque, sans clé de sécurité :
+#   - TPM2 + code PIN si le poste a un TPM2 (par défaut) ;
+#   - sinon phrase de passe ;
+#   - dans tous les cas, une clé de secours affichée une seule fois.
+set -euo pipefail
+# shellcheck source=/usr/lib/bastix/lib.sh
+. /usr/lib/bastix/lib.sh
+
+readonly REPART_DIR=/usr/share/bastix/repart.d
+readonly WORK=/run/bastix-install
+readonly SRC=$WORK/source
+readonly TGT=$WORK/target
+readonly MAPPER=bastix-target
+
+opt_disk=""; opt_hostname=""; opt_user=""
+opt_sb=off; opt_tpm=auto; opt_pin=yes
+
+usage() {
+    cat <<'USAGE'
+Usage : bastix-install [options]
+
+  --disque CHEMIN        disque cible (ex. /dev/nvme0n1) ; demandé sinon
+  --nom-machine NOM      nom du poste ; demandé sinon
+  --utilisateur LOGIN    compte de l'utilisateur ; demandé sinon
+  --sans-tpm             phrase de passe au démarrage, même si un TPM2 existe
+  --sans-pin             TPM2 seul, sans code PIN (déconseillé)
+  --secure-boot MODE     off (défaut) : l'état du micrologiciel est conservé
+                         bastix : crée les clés Secure Boot du poste ; le
+                         micrologiciel doit être en « Setup Mode »
+  --aide                 cette aide
+
+Le disque choisi est entièrement effacé. Une confirmation est demandée.
+USAGE
+}
+
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --disque) opt_disk=${2:?}; shift ;;
+        --nom-machine) opt_hostname=${2:?}; shift ;;
+        --utilisateur) opt_user=${2:?}; shift ;;
+        --sans-tpm) opt_tpm=no ;;
+        --sans-pin) opt_pin=no ;;
+        --secure-boot) opt_sb=${2:?}; shift ;;
+        -h|--aide|--help) usage; exit 0 ;;
+        *) usage >&2; exit 2 ;;
+    esac
+    shift
+done
+case $opt_sb in off|bastix) ;; *) die "--secure-boot attend « off » ou « bastix »." ;; esac
+
+# --------------------------------------------------------------------------
+# Nettoyage, quoi qu'il arrive
+# --------------------------------------------------------------------------
+KEYFILE=""
+cleanup() {
+    set +e
+    if mountpoint -q "$TGT"; then umount -R "$TGT" || umount -Rl "$TGT"; fi
+    if mountpoint -q "$SRC"; then umount "$SRC"; fi
+    if [[ -e /dev/mapper/$MAPPER ]]; then cryptsetup close "$MAPPER"; fi
+    if [[ -n $KEYFILE && -e $KEYFILE ]]; then shred -u "$KEYFILE"; fi
+}
+trap cleanup EXIT
+
+# --------------------------------------------------------------------------
+# Vérifications préalables
+# --------------------------------------------------------------------------
+require_root
+[[ -t 0 ]] || die "l'installeur est interactif : lancez-le dans un terminal."
+[[ -e /etc/bastix/live ]] || die "ce système n'est pas la clé USB live Bastix : installation refusée."
+[[ -d /sys/firmware/efi ]] || die "le poste n'a pas démarré en mode UEFI. Activez l'UEFI dans le micrologiciel."
+for cmd in systemd-repart cryptsetup rsync bootctl kernel-install systemd-cryptenroll \
+           systemd-machine-id-setup lsblk findmnt udevadm chroot openssl; do
+    command -v "$cmd" >/dev/null || die "commande manquante : $cmd"
+done
+
+# --------------------------------------------------------------------------
+# Saisie
+# --------------------------------------------------------------------------
+ask() { # ask <question> <défaut> -> REPLY
+    local q=$1 def=${2:-}
+    if [[ -n $def ]]; then read -r -p "$q [$def] : " REPLY; REPLY=${REPLY:-$def}
+    else read -r -p "$q : " REPLY; fi
+}
+
+ask_secret() { # ask_secret <libellé> <longueur mini> -> SECRET
+    local label=$1 min=$2 a b
+    while true; do
+        read -r -s -p "$label : " a; echo
+        if (( ${#a} < min )); then warn "au moins $min caractères."; continue; fi
+        read -r -s -p "$label (confirmation) : " b; echo
+        [[ $a == "$b" ]] && break
+        warn "les deux saisies diffèrent."
+    done
+    SECRET=$a
+}
+
+# Disque de la session live : jamais proposé comme cible.
+live_disk=$(lsblk -no PKNAME "$(findmnt -no SOURCE /)" 2>/dev/null | head -n1)
+[[ -n $live_disk ]] || die "impossible d'identifier le disque de la clé live : installation refusée par précaution."
+mapfile -t candidates < <(lsblk -dnpo NAME,TYPE | awk '$2 == "disk" { print $1 }' \
+                          | grep -vE '^/dev/(zram|loop|sr)' | grep -vx "/dev/${live_disk:-none}" || true)
+(( ${#candidates[@]} > 0 )) || die "aucun disque cible trouvé (le disque de la clé live est exclu)."
+
+if [[ -n $opt_disk ]]; then
+    disk=$(readlink -f "$opt_disk")
+    printf '%s\n' "${candidates[@]}" | grep -qx "$disk" \
+        || die "$opt_disk n'est pas un disque cible possible."
+else
+    echo "Disques disponibles :"
+    for i in "${!candidates[@]}"; do
+        printf '  %d) %s\n' "$((i + 1))" \
+            "$(lsblk -dno NAME,SIZE,MODEL,TRAN -p "${candidates[$i]}" | tr -s ' ')"
+    done
+    while true; do
+        ask "Numéro du disque à effacer pour Bastix" ""
+        if [[ $REPLY =~ ^[0-9]+$ ]] && (( REPLY >= 1 && REPLY <= ${#candidates[@]} )); then
+            disk=${candidates[$((REPLY - 1))]}; break
+        fi
+        warn "choix invalide."
+    done
+fi
+
+if lsblk -nro MOUNTPOINTS "$disk" | grep -q . || swapon --show=NAME --noheadings | grep -q "^$disk"; then
+    die "une partition de $disk est montée ou utilisée en swap : démontez-la d'abord."
+fi
+
+hostname_re='^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'
+hostname=$opt_hostname
+until [[ $hostname =~ $hostname_re ]]; do
+    [[ -n $hostname ]] && warn "nom invalide : minuscules, chiffres et tirets."
+    ask "Nom du poste" "bastix"; hostname=$REPLY
+done
+
+user_re='^[a-z_][a-z0-9_-]{0,31}$'
+user=$opt_user
+until [[ $user =~ $user_re && $user != root && $user != live ]]; do
+    [[ -n $user ]] && warn "identifiant invalide : minuscules, chiffres, - et _ ; ni root ni live."
+    ask "Identifiant de l'utilisateur" ""; user=$REPLY
+done
+ask "Nom complet de l'utilisateur (facultatif)" ""; fullname=${REPLY//:/ }
+ask_secret "Mot de passe de session" 12; user_password=$SECRET
+
+# Méthode de déverrouillage du disque
+if [[ $opt_tpm != no && $opt_sb == off ]] && has_tpm2; then
+    unlock=tpm2
+elif [[ $opt_tpm != no && $opt_sb == bastix ]] && has_tpm2; then
+    unlock=password
+    info "Le TPM2 sera enrôlé après activation de Secure Boot (bastix-tpm-enroll)."
+else
+    unlock=password
+fi
+if [[ $unlock == tpm2 && $opt_pin == yes ]]; then
+    ask_secret "Code PIN de démarrage (TPM2)" 6; disk_secret=$SECRET
+elif [[ $unlock == password ]]; then
+    ask_secret "Phrase de passe du disque" 12; disk_secret=$SECRET
+else
+    disk_secret=""
+fi
+
+# Secure Boot
+sb_state=$(secure_boot_state)
+if [[ $opt_sb == bastix && $sb_state != setup ]]; then
+    die "Secure Boot « bastix » demande le « Setup Mode » du micrologiciel (état actuel : $sb_state). Effacez les clés Secure Boot dans le micrologiciel, puis relancez."
+fi
+
+# --------------------------------------------------------------------------
+# Confirmation
+# --------------------------------------------------------------------------
+cat <<EOF
+
+Récapitulatif
+  Disque effacé   : $disk ($(lsblk -dno SIZE,MODEL "$disk" | tr -s ' '))
+  Nom du poste    : $hostname
+  Utilisateur     : $user${fullname:+ ($fullname)}
+  Déverrouillage  : $(case $unlock in
+                        tpm2) [[ $opt_pin == yes ]] && echo "TPM2 + code PIN" || echo "TPM2 seul" ;;
+                        *) echo "phrase de passe" ;; esac), plus une clé de secours
+  Secure Boot     : $([[ $opt_sb == bastix ]] && echo "clés propres au poste (enrôlement au premier démarrage)" || echo "inchangé ($sb_state)")
+
+EOF
+warn "TOUTES les données de $disk seront détruites."
+read -r -p "Pour confirmer, retapez le chemin du disque ($disk) : " confirm
+[[ $confirm == "$disk" ]] || die "confirmation incorrecte, rien n'a été modifié."
+
+# --------------------------------------------------------------------------
+# Partitionnement et chiffrement
+# --------------------------------------------------------------------------
+mkdir -p "$WORK"; chmod 700 "$WORK"
+KEYFILE=$(mktemp "$WORK/key.XXXXXX")
+head -c 64 /dev/urandom >"$KEYFILE"
+
+info "Partitionnement de $disk"
+wipefs --all --quiet "$disk"
+systemd-repart --dry-run=no --empty=force --no-pager \
+    --definitions="$REPART_DIR" --key-file="$KEYFILE" "$disk"
+udevadm settle
+
+part_by_label() {
+    lsblk -rnpo NAME,PARTLABEL "$disk" | awk -v l="$1" '$2 == l { print $1; exit }'
+}
+esp_part=$(part_by_label bastix-esp)
+root_part=$(part_by_label bastix-root)
+[[ -n $esp_part && -n $root_part ]] || die "partitions introuvables après partitionnement."
+
+cryptsetup open --key-file="$KEYFILE" "$root_part" "$MAPPER"
+
+# --------------------------------------------------------------------------
+# Copie du système
+# --------------------------------------------------------------------------
+mkdir -p "$SRC" "$TGT"
+mount /dev/mapper/$MAPPER "$TGT"
+# Montage lié non récursif : seule la racine de la clé live, sans /proc,
+# /sys, /run, l'ESP ni aucun autre point de montage.
+mount --bind / "$SRC"
+mount -o remount,bind,ro "$SRC"
+
+info "Copie du système (quelques minutes)"
+rsync -aHAX --numeric-ids --info=progress2 \
+    --exclude='/dev/*' --exclude='/proc/*' --exclude='/sys/*' --exclude='/run/*' \
+    --exclude='/tmp/*' --exclude='/mnt/*' --exclude='/media/*' --exclude='/lost+found' \
+    --exclude='/boot/efi/*' --exclude='/efi/*' --exclude='/var/tmp/*' \
+    --exclude='/var/log/journal/*' --exclude='/var/cache/apt/archives/*.deb' \
+    --exclude='/home/live' --exclude='/swapfile' \
+    --exclude='/var/lib/systemd/random-seed' --exclude='/var/lib/systemd/credential.secret' \
+    "$SRC/" "$TGT/"
+umount "$SRC"
+
+mkdir -p "$TGT/boot/efi"
+mount "$esp_part" "$TGT/boot/efi"
+
+# --------------------------------------------------------------------------
+# Configuration du système installé
+# --------------------------------------------------------------------------
+info "Configuration du poste"
+# Traces de la session live. Le compte live (sans mot de passe, sudo sans
+# mot de passe) est retiré avant de monter /proc : sinon userdel voit les
+# processus de la session en cours et refuse.
+rm -f "$TGT/etc/bastix/live" "$TGT/etc/sddm.conf.d/90-bastix-live.conf" \
+      "$TGT/etc/sudoers.d/90-bastix-live"
+if grep -q '^live:' "$TGT/etc/passwd"; then
+    chroot "$TGT" userdel --force live
+fi
+if grep -q '^live:' "$TGT/etc/passwd" "$TGT/etc/shadow"; then
+    die "le compte live n'a pas pu être retiré du poste installé."
+fi
+mount -t proc proc "$TGT/proc"
+mount --rbind /sys "$TGT/sys"; mount --make-rslave "$TGT/sys"
+mount --rbind /dev "$TGT/dev"; mount --make-rslave "$TGT/dev"
+mount -t tmpfs -o mode=0755 tmpfs "$TGT/run"
+in_target() { chroot "$TGT" env SYSTEMD_RELAX_ESP_CHECKS=1 "$@"; }
+
+
+# Identité
+echo "$hostname" >"$TGT/etc/hostname"
+cat >"$TGT/etc/hosts" <<EOF
+127.0.0.1	localhost
+127.0.1.1	$hostname
+::1		localhost ip6-localhost ip6-loopback
+ff02::1		ip6-allnodes
+ff02::2		ip6-allrouters
+EOF
+rm -f "$TGT/etc/machine-id"
+systemd-machine-id-setup --root="$TGT" >/dev/null
+
+# Utilisateur
+in_target useradd --create-home --shell /bin/bash --comment "$fullname" \
+    --groups sudo "$user"
+printf '%s:%s\n' "$user" "$user_password" | in_target chpasswd
+unset user_password
+
+# Montages et ligne de commande du noyau
+esp_uuid=$(blkid -s UUID -o value "$esp_part")
+luks_uuid=$(cryptsetup luksUUID "$root_part")
+cat >"$TGT/etc/fstab" <<EOF
+# Bastix — table des montages
+/dev/mapper/root  /          ext4  defaults,errors=remount-ro  0  1
+UUID=$esp_uuid    /boot/efi  vfat  umask=0077,shortname=winnt  0  2
+EOF
+echo "rd.luks.name=$luks_uuid=root rd.luks.options=$luks_uuid=tpm2-device=auto,discard root=/dev/mapper/root rw quiet splash $(cat "$TGT/usr/lib/bastix/cmdline-hardening")" \
+    >"$TGT/etc/kernel/cmdline"
+
+# Secure Boot : clés propres au poste
+if [[ $opt_sb == bastix ]]; then
+    info "Création des clés Secure Boot du poste"
+    sbdir=$TGT/etc/bastix/secureboot
+    install -d -m 700 "$sbdir"
+    guid=$(cat /proc/sys/kernel/random/uuid)
+    echo "$guid" >"$sbdir/GUID"
+    for k in PK KEK db; do
+        openssl req -quiet -new -x509 -newkey rsa:4096 -sha256 -days 3650 -nodes \
+            -subj "/CN=Bastix $hostname $k/" -keyout "$sbdir/$k.key" -out "$sbdir/$k.crt" 2>/dev/null
+        cert-to-efi-sig-list -g "$guid" "$sbdir/$k.crt" "$sbdir/$k.esl"
+    done
+    sign-efi-sig-list -g "$guid" -k "$sbdir/PK.key" -c "$sbdir/PK.crt" PK "$sbdir/PK.esl" "$sbdir/PK.auth"
+    sign-efi-sig-list -g "$guid" -k "$sbdir/PK.key" -c "$sbdir/PK.crt" KEK "$sbdir/KEK.esl" "$sbdir/KEK.auth"
+    sign-efi-sig-list -g "$guid" -k "$sbdir/KEK.key" -c "$sbdir/KEK.crt" db "$sbdir/db.esl" "$sbdir/db.auth"
+    chmod 600 "$sbdir"/*.key
+    cat >"$TGT/etc/kernel/uki.conf" <<EOF
+[UKI]
+SecureBootPrivateKey=/etc/bastix/secureboot/db.key
+SecureBootCertificate=/etc/bastix/secureboot/db.crt
+EOF
+    in_target /usr/sbin/bastix-sb-resign --quiet
+fi
+
+# Chargeur et image noyau unifiée
+info "Installation du chargeur de démarrage"
+in_target bootctl install --esp-path=/boot/efi --graceful
+kver=$(find "$TGT/usr/lib/modules" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -V | tail -n1)
+[[ -n $kver ]] || die "aucun noyau trouvé dans le système copié."
+if [[ -e $TGT/usr/lib/modules/$kver/vmlinuz ]]; then kimg=/usr/lib/modules/$kver/vmlinuz
+else kimg=/boot/vmlinuz-$kver; fi
+info "Construction de l'image noyau $kver (dracut + ukify)"
+in_target kernel-install add "$kver" "$kimg"
+compgen -G "$TGT/boot/efi/EFI/Linux/*.efi" >/dev/null || die "aucune image noyau dans l'ESP."
+
+{
+    echo "timeout 3"
+    echo "editor no"
+    [[ $opt_sb == bastix ]] && echo "secure-boot-enroll manual"
+} >"$TGT/boot/efi/loader/loader.conf"
+if [[ $opt_sb == bastix ]]; then
+    install -d "$TGT/boot/efi/loader/keys/bastix"
+    cp "$TGT"/etc/bastix/secureboot/{PK,KEK,db}.auth "$TGT/boot/efi/loader/keys/bastix/"
+fi
+
+# --------------------------------------------------------------------------
+# Méthodes de déverrouillage
+# --------------------------------------------------------------------------
+echo
+info "Clé de secours du disque. NOTEZ-LA et rangez-la hors du poste :"
+echo "    sans elle, un oubli de code ou une panne du TPM rend les données illisibles."
+systemd-cryptenroll --unlock-key-file="$KEYFILE" --recovery-key "$root_part"
+while true; do
+    read -r -p "Tapez « noté » quand la clé de secours est recopiée : " ack
+    [[ $ack == "noté" || $ack == "note" ]] && break
+done
+
+case $unlock in
+    tpm2)
+        info "Enrôlement du TPM2"
+        if [[ $opt_pin == yes ]]; then
+            NEWPIN=$disk_secret systemd-cryptenroll --unlock-key-file="$KEYFILE" \
+                --tpm2-device=auto --tpm2-pcrs=7 --tpm2-with-pin=yes "$root_part"
+        else
+            systemd-cryptenroll --unlock-key-file="$KEYFILE" \
+                --tpm2-device=auto --tpm2-pcrs=7 "$root_part"
+        fi ;;
+    password)
+        info "Enregistrement de la phrase de passe"
+        NEWPASSWORD=$disk_secret systemd-cryptenroll --unlock-key-file="$KEYFILE" \
+            --password "$root_part" ;;
+esac
+unset disk_secret
+# La clé temporaire ne doit plus ouvrir le disque.
+cryptsetup luksRemoveKey "$root_part" "$KEYFILE"
+
+sync
+cleanup
+trap - EXIT
+
+echo
+info "Installation terminée."
+echo "  1. Éteignez le poste et retirez la clé USB."
+if [[ $opt_sb == bastix ]]; then
+    echo "  2. Au démarrage, choisissez « Enroll Secure Boot keys: bastix » dans le menu."
+    echo "  3. Une fois connecté : sudo bastix-tpm-enroll --supprimer-phrase"
+else
+    echo "  2. Au démarrage, saisissez $( [[ $unlock == tpm2 ]] && echo 'votre code PIN' || echo 'votre phrase de passe' )."
+fi

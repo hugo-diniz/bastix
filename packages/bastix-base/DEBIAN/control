@@ -1,0 +1,12 @@
+Package: bastix-base
+Version: @VERSION@
+Section: admin
+Priority: optional
+Architecture: all
+Maintainer: Bastix <bastix@example.invalid>
+Depends: systemd (>= 257), systemd-boot, systemd-ukify, systemd-cryptsetup, dracut, cryptsetup, tpm2-tools, sbsigntool, unattended-upgrades, apt-listchanges, libfido2-1
+Description: Socle de la distribution Bastix
+ Identité du système (os-release), génération des images noyau unifiées
+ (UKI) avec dracut et ukify, mises à jour de sécurité automatiques et
+ outils d'administration : bastix-status, bastix-tpm-enroll,
+ bastix-fido2-enroll et bastix-sb-resign.

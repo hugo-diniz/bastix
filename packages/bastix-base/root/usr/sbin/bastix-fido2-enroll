@@ -1,0 +1,13 @@
+#!/bin/bash
+# bastix-fido2-enroll : ajoute une clé de sécurité FIDO2 comme moyen de
+# déverrouiller le disque. Facultatif : Bastix fonctionne sans clé.
+set -euo pipefail
+# shellcheck source=/usr/lib/bastix/lib.sh
+. /usr/lib/bastix/lib.sh
+
+require_root
+dev=$(root_luks_device)
+[[ -n $dev ]] || die "la racine n'est pas chiffrée avec LUKS."
+info "Branchez la clé de sécurité, puis touchez-la quand elle clignote."
+systemd-cryptenroll --fido2-device=auto --fido2-with-client-pin=yes "$dev"
+info "Clé ajoutée. Gardez votre phrase de passe ou votre clé de secours."

@@ -1,0 +1,30 @@
+## Bastix : règles d'audit inspirées du guide ANSSI-BP-028.
+
+# Chargement et retrait de modules noyau
+-a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k modules
+-w /usr/sbin/modprobe -p x -k modules
+-w /usr/sbin/insmod -p x -k modules
+-w /usr/sbin/rmmod -p x -k modules
+
+# Comptes, authentification et droits
+-w /etc/passwd -p wa -k identity
+-w /etc/shadow -p wa -k identity
+-w /etc/group -p wa -k identity
+-w /etc/gshadow -p wa -k identity
+-w /etc/sudoers -p wa -k privileges
+-w /etc/sudoers.d/ -p wa -k privileges
+-w /etc/pam.d/ -p wa -k pam
+-w /etc/security/ -p wa -k pam
+
+# Démarrage, réseau et pare-feu
+-w /etc/kernel/ -p wa -k boot
+-w /etc/bastix/ -p wa -k bastix
+-w /etc/hosts -p wa -k network
+-w /etc/NetworkManager/ -p wa -k network
+-w /usr/sbin/nft -p x -k firewall
+
+# Commandes lancées en root par un utilisateur
+-a always,exit -F arch=b64 -S execve -F euid=0 -F auid>=1000 -F auid!=unset -k root-commands
+
+# Configuration figée jusqu'au prochain démarrage
+-e 2

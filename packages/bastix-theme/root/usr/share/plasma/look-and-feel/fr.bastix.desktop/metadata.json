@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [{ "Name": "Bastix" }],
+        "Category": "",
+        "Description": "Apparence du poste Bastix : ardoise et bleu",
+        "Id": "fr.bastix.desktop",
+        "License": "MIT",
+        "Name": "Bastix",
+        "Version": "@VERSION@",
+        "Website": ""
+    },
+    "X-Plasma-APIVersion": "2"
+}

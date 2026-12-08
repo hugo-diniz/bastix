@@ -1,0 +1,8 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Bastix" }],
+        "Id": "Bastix",
+        "License": "MIT",
+        "Name": "Bastix"
+    }
+}

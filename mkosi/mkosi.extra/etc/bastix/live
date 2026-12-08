@@ -1,0 +1,2 @@
+Ce fichier marque la session live Bastix. L'installeur le retire du poste
+installé ; bastix-install refuse de fonctionner sans lui.

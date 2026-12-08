@@ -1,0 +1,19 @@
+# Bastix : valeurs par défaut pour tous les utilisateurs. Chacun peut les
+# changer dans ses Paramètres ; ses choix vont dans ~/.config/kdeglobals.
+[General]
+ColorScheme=BastixDark
+font=Roboto,10,-1,5,50,0,0,0,0,0
+menuFont=Roboto,10,-1,5,50,0,0,0,0,0
+toolBarFont=Roboto,10,-1,5,50,0,0,0,0,0
+smallestReadableFont=Roboto,8,-1,5,50,0,0,0,0,0
+fixed=Hack,10,-1,5,50,0,0,0,0,0
+
+[Icons]
+Theme=breeze-dark
+
+[KDE]
+LookAndFeelPackage=fr.bastix.desktop
+widgetStyle=Breeze
+
+[WM]
+activeFont=Roboto,10,-1,5,57,0,0,0,0,0

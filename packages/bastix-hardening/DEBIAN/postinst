@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+    # Le chroot de construction n'a pas de systemd actif : « enable » suffit.
+    systemctl enable nftables.service auditd.service apparmor.service >/dev/null 2>&1 || true
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload || true
+        systemctl restart systemd-sysctl.service || true
+        systemctl restart nftables.service || true
+        augenrules --load >/dev/null 2>&1 || true
+    fi
+fi

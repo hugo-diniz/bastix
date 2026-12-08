@@ -1,0 +1,2 @@
+# Session live uniquement (retiré par l'installeur).
+live ALL=(ALL:ALL) NOPASSWD: ALL

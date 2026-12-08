@@ -1,0 +1,5 @@
+Règles de pare-feu locales : déposez ici des fichiers *.nft.
+Ils sont chargés après les règles Bastix (/usr/lib/bastix/nftables.conf).
+Exemple, ouvrir SSH depuis un réseau d'administration :
+
+  add rule inet bastix input ip saddr 10.0.0.0/24 tcp dport 22 accept

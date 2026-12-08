@@ -1,0 +1,55 @@
+#!/bin/bash
+# bastix-status : état de sécurité du poste, en une page.
+set -uo pipefail
+# shellcheck source=/usr/lib/bastix/lib.sh
+. /usr/lib/bastix/lib.sh
+
+line() { # line <libellé> <ok|warn|info> <texte>
+    local col
+    case $2 in ok) col=$C_OK ;; warn) col=$C_WARN ;; *) col=$C_INFO ;; esac
+    printf '%-14s %s%-5s%s %s\n' "$1" "$col" "$2" "$C_RST" "$3"
+}
+
+# Secure Boot
+case $(secure_boot_state) in
+    actif)   if [[ -r $BASTIX_SB_DIR/db.crt ]]; then line secure-boot ok "actif, clés Bastix"
+             else line secure-boot ok "actif"; fi ;;
+    setup)   line secure-boot warn "mode installation : clés à enrôler" ;;
+    inactif) line secure-boot warn "inactif" ;;
+    *)       line secure-boot warn "non disponible (démarrage hors UEFI)" ;;
+esac
+
+# TPM2
+if has_tpm2; then line tpm2 ok "présent"; else line tpm2 info "absent ou incomplet"; fi
+
+# Disque
+luks=$(root_luks_device)
+if [[ -z $luks ]]; then
+    line disque warn "racine non chiffrée"
+elif [[ ${EUID} -eq 0 ]]; then
+    dump=$(cryptsetup luksDump "$luks" 2>/dev/null)
+    methods="phrase de passe"
+    grep -q 'systemd-tpm2' <<<"$dump" && methods+=", TPM2"
+    grep -q 'systemd-fido2' <<<"$dump" && methods+=", FIDO2"
+    grep -q 'systemd-recovery' <<<"$dump" && methods+=", clé de secours"
+    line disque ok "LUKS2 ($methods)"
+else
+    line disque ok "LUKS2 (détail des méthodes : sudo bastix-status)"
+fi
+
+# Noyau
+if grep -q '\[integrity\]\|\[confidentiality\]' /sys/kernel/security/lockdown 2>/dev/null; then
+    line noyau ok "lockdown $(grep -o '\[[a-z]*\]' /sys/kernel/security/lockdown | tr -d '[]')"
+else
+    line noyau warn "lockdown inactif"
+fi
+
+# AppArmor, pare-feu, journalisation, mises à jour
+if [[ $(cat /sys/module/apparmor/parameters/enabled 2>/dev/null) == Y ]]; then
+    line apparmor ok "actif"; else line apparmor warn "inactif"; fi
+if systemctl -q is-active nftables.service; then
+    line pare-feu ok "nftables, entrées fermées"; else line pare-feu warn "nftables arrêté"; fi
+if systemctl -q is-active auditd.service; then
+    line audit ok "auditd actif"; else line audit warn "auditd arrêté"; fi
+if systemctl -q is-enabled apt-daily-upgrade.timer 2>/dev/null; then
+    line mises-a-jour ok "automatiques"; else line mises-a-jour warn "désactivées"; fi
